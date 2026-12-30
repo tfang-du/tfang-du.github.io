@@ -28,6 +28,6 @@ Straight quotes in English articles are shown as curly ones; the Markdown is not
 
 Two older posts keep their original addresses with `path` in their `meta.json`. `earlier` puts them in the "Earlier writing" section, and `lang` marks their language.
 
-The About text is in `content/about.md`.
+The About text is in `content/about.md`. The avatar files are in `avatar/`: `avatar.mp4` moves on the home page, `still.jpg` is its first frame, and `full.jpg` is the picture on the About page. Their description for screen readers is `avatar` in `site.json`.
 
 `sw.js` removes the service worker and saved pages left in visitors' browsers by an earlier site at the same address. Leave it in place.

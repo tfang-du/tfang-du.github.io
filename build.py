@@ -17,6 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 CONTENT = ROOT / "content"
 OUT = ROOT / "docs"
+AVATAR = ROOT / "avatar"
 WIDTHS = (800, 1280, 1600)
 RESERVED = {"about", "assets"}
 WORDS_PER_MINUTE = 225
@@ -361,6 +362,25 @@ def social_links():
     return "".join('<a href="%s" rel="me">%s</a>' % (esc(url), esc(label)) for label, url in SITE["links"].items() if url)
 
 
+def asset(name):
+    """Copy an avatar file into docs/assets and return its versioned address."""
+    data = (AVATAR / name).read_bytes()
+    (OUT / "assets" / name).write_bytes(data)
+    return "assets/%s?v=%s" % (name, hashlib.sha256(data).hexdigest()[:8])
+
+
+def moving_avatar():
+    """The still picture, with the same framing animated on top of it. The style
+    sheet hides the video from readers who ask for reduced motion, and the still
+    shows through wherever the video cannot play."""
+    width, height = image_size((AVATAR / "still.jpg").read_bytes(), "still.jpg")
+    still, clip = asset("still.jpg"), asset("avatar.mp4")
+    return f"""<div class="portrait">
+<img src="{still}" width="{width}" height="{height}" alt="{esc(SITE["avatar"])}">
+<video autoplay muted loop playsinline disablepictureinpicture disableremoteplayback preload="auto" tabindex="-1" aria-hidden="true" width="{width}" height="{height}" poster="{still}"><source src="{clip}" type="video/mp4" media="(prefers-reduced-motion: no-preference)"></video>
+</div>"""
+
+
 def build_home(articles, earlier):
     items = []
     for n, a in enumerate(articles):
@@ -385,8 +405,11 @@ def build_home(articles, earlier):
 </ul>
 </section>"""
     main = f"""<main class="home wrap wide">
+<div class="identity">
+{moving_avatar()}
 <div><h1 class="name" lang="zh-Hans">{esc(SITE["name"])}</h1>
 <p class="tagline">{esc(SITE["tagline"])}</p></div>
+</div>
 <div class="writing"><ul class="list">
 {"".join(items)}
 </ul>
@@ -438,21 +461,24 @@ def build_article(a, articles):
     page(a["path"], a["title"], a["summary"], main, root=root, share=a, article=a)
 
 
-def build_about():
+def build_about(about_image):
     text = curly((CONTENT / "about.md").read_text("utf-8"))
     social = social_links()
+    full = picture(about_image, "../assets/", "(min-width: 46rem) 290px, 90vw", eager=True)
     main = f"""<main class="about wrap">
-<h1 class="name" lang="zh-Hans">{esc(SITE["name"])}</h1>
+<div class="full">{full}</div>
+<div><h1 class="name" lang="zh-Hans">{esc(SITE["name"])}</h1>
+<p class="tagline">{esc(SITE["tagline"])}</p>
 <div class="bio">{markdown(text)}</div>
-{'<div class="links">%s</div>' % social if social else ""}
+{'<div class="links">%s</div>' % social if social else ""}</div>
 </main>"""
     page("about/", "About " + SITE["name"], " ".join(text.split()), main, root="../", here="about")
 
 
 def build_missing():
     # GitHub Pages serves this file at whatever address was asked for, so its links start at /.
-    main = """<main class="about wrap">
-<h1 class="lost">Page not found</h1>
+    main = """<main class="lost wrap">
+<h1>Page not found</h1>
 <div class="bio"><p>There is no page at this address. It may have been part of an older version of this site.</p></div>
 <div class="links"><a href="/index.html">All articles</a></div>
 </main>"""
@@ -464,9 +490,11 @@ ICON = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width
         'font-family="PingFang SC,Microsoft YaHei,Noto Sans CJK SC,sans-serif">鱼</text></svg>\n')
 
 
-def remove_stale(articles):
+def remove_stale(articles, about_image):
     """Drop output for articles and images that no longer exist."""
     current = {OUT / "about/index.html", OUT / "assets/icon.svg", OUT / "assets/style.css"}
+    for name in ["still.jpg", "avatar.mp4", about_image["full"], *(name for name, _ in about_image["sizes"])]:
+        current.add(OUT / "assets" / name)
     for a in articles:
         current.add(OUT / a["path"] / "index.html")
         if a["share"]:
@@ -493,12 +521,13 @@ def main():
     (OUT / "assets" / "icon.svg").write_text(ICON, "utf-8")
     shutil.copyfile(ROOT / "style.css", OUT / "assets" / "style.css")
     shutil.copyfile(ROOT / "sw.js", OUT / "sw.js")
+    about_image = prepare_image(AVATAR / "full.jpg", OUT / "assets", SITE["avatar"] + " with a cat asleep at its feet")
     build_home(articles, [a for a in everything if a["earlier"]])
-    build_about()
+    build_about(about_image)
     build_missing()
     for a in everything:
         build_article(a, articles)
-    remove_stale(everything)
+    remove_stale(everything, about_image)
     print("Built %d article(s) into docs/" % len(everything))
 
 
