@@ -370,15 +370,14 @@ def asset(name):
 
 
 def moving_avatar():
-    """The still picture, with the same framing animated on top of it. The style
-    sheet hides the video from readers who ask for reduced motion, and the still
-    shows through wherever the video cannot play."""
-    width, height = image_size((AVATAR / "still.jpg").read_bytes(), "still.jpg")
-    still, clip = asset("still.jpg"), asset("avatar.mp4")
-    return f"""<div class="portrait">
-<img src="{still}" width="{width}" height="{height}" alt="{esc(SITE["avatar"])}">
-<video autoplay muted loop playsinline disablepictureinpicture disableremoteplayback preload="auto" tabindex="-1" aria-hidden="true" width="{width}" height="{height}" poster="{still}"><source src="{clip}" type="video/mp4" media="(prefers-reduced-motion: no-preference)"></video>
-</div>"""
+    """An animated picture with a transparent ground, so the page itself is the
+    background. Readers who ask for reduced motion, and browsers that cannot show
+    it, get its first frame."""
+    still, moving = asset("still.webp"), asset("avatar.avif")
+    return (
+        '<picture><source media="(prefers-reduced-motion: reduce)" srcset="%s"><source type="image/avif" srcset="%s">'
+        '<img class="portrait" src="%s" width="360" height="360" alt="%s"></picture>' % (still, moving, still, esc(SITE["avatar"]))
+    )
 
 
 def build_home(articles, earlier):
@@ -461,10 +460,11 @@ def build_article(a, articles):
     page(a["path"], a["title"], a["summary"], main, root=root, share=a, article=a)
 
 
-def build_about(about_image):
+def build_about():
     text = curly((CONTENT / "about.md").read_text("utf-8"))
     social = social_links()
-    full = picture(about_image, "../assets/", "(min-width: 46rem) 290px, 90vw", eager=True)
+    full = '<img src="../%s" width="1080" height="1080" alt="%s">' % (
+        asset("full.webp"), esc(SITE["avatar"] + " with a cat asleep at its feet"))
     main = f"""<main class="about wrap">
 <div class="full">{full}</div>
 <div><h1 class="name" lang="zh-Hans">{esc(SITE["name"])}</h1>
@@ -490,10 +490,10 @@ ICON = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width
         'font-family="PingFang SC,Microsoft YaHei,Noto Sans CJK SC,sans-serif">鱼</text></svg>\n')
 
 
-def remove_stale(articles, about_image):
+def remove_stale(articles):
     """Drop output for articles and images that no longer exist."""
     current = {OUT / "about/index.html", OUT / "assets/icon.svg", OUT / "assets/style.css"}
-    for name in ["still.jpg", "avatar.mp4", about_image["full"], *(name for name, _ in about_image["sizes"])]:
+    for name in ("still.webp", "avatar.avif", "full.webp"):
         current.add(OUT / "assets" / name)
     for a in articles:
         current.add(OUT / a["path"] / "index.html")
@@ -521,13 +521,12 @@ def main():
     (OUT / "assets" / "icon.svg").write_text(ICON, "utf-8")
     shutil.copyfile(ROOT / "style.css", OUT / "assets" / "style.css")
     shutil.copyfile(ROOT / "sw.js", OUT / "sw.js")
-    about_image = prepare_image(AVATAR / "full.jpg", OUT / "assets", SITE["avatar"] + " with a cat asleep at its feet")
     build_home(articles, [a for a in everything if a["earlier"]])
-    build_about(about_image)
+    build_about()
     build_missing()
     for a in everything:
         build_article(a, articles)
-    remove_stale(everything, about_image)
+    remove_stale(everything)
     print("Built %d article(s) into docs/" % len(everything))
 
 

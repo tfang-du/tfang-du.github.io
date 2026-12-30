@@ -50,9 +50,7 @@ h1, h2, h3 { font-family: var(--head); font-weight: 700; letter-spacing: -.02em;
 /* Avatar and name share one block: side by side on a phone, stacked to the
    same width in the left column of a wide home page. */
 .identity { display: flex; align-items: center; gap: 1.125rem; }
-.portrait { flex: none; position: relative; width: 5.5rem; border-radius: .875rem; overflow: hidden; }
-.portrait video { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
-@media (prefers-reduced-motion: reduce) { .portrait video { display: none; } }
+.portrait { flex: none; width: 5.5rem; }
 .name { margin: 0; font-family: var(--zh); font-weight: 600; letter-spacing: 0; line-height: 1.2; font-size: 2.5rem; white-space: nowrap; }
 .tagline { margin: .25rem 0 0; font: 500 1.0625rem/1.4 var(--head); }
 
@@ -109,7 +107,6 @@ h1, h2, h3 { font-family: var(--head); font-weight: 700; letter-spacing: -.02em;
 .more .list p { font: 1rem/1.5 var(--text); }
 
 .about, .lost { padding-block: 1.5rem 5rem; }
-.about .full img { border-radius: 1.25rem; }
 .about .name { margin-top: 1.25rem; }
 .about .bio { margin-top: 1.25rem; }
 .lost h1 { margin: 0 0 1.75rem; font-size: 2.5rem; line-height: 1.1; }
@@ -124,7 +121,7 @@ h1, h2, h3 { font-family: var(--head); font-weight: 700; letter-spacing: -.02em;
   body { font-size: 1.25rem; }
   .home { display: grid; grid-template-columns: 11rem minmax(0, 1fr); column-gap: 6.5rem; padding-block: 1.5rem 6rem; }
   .home .identity { display: block; }
-  .home .portrait { width: 100%; border-radius: 1.25rem; }
+  .home .portrait { width: 100%; }
   .home .name { margin-top: 1rem; font-size: 2.75rem; }
   .home .writing { margin-top: 0; }
   .home .list .figure:first-child { margin-top: -1.5rem; }
