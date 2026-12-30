@@ -1,0 +1,28 @@
+# 清水木鱼
+
+Source for a small static site. The built pages are in `docs/`; open `docs/index.html` to preview.
+
+## Rebuild
+
+    python3 build.py
+
+Needs Python 3.9 or later and nothing else. New or changed images are resized with `sips`, so add those on a Mac.
+
+## Add an article
+
+1. Make a folder in `content/`. Its name becomes the web address, for example `content/stop` becomes `/stop/`.
+2. Add `article.md`. The first line is `# Title`. Put `[Image 1: note]` on its own line wherever an image goes. The first image is the cover.
+3. Add PNG files to `images/` in that folder, named by number: `1-cover.png`, `2-chart.png`.
+4. Add `meta.json` with the date, a one-line summary and alt text for each image. Copy `content/stop/meta.json` to start.
+5. Run the build command.
+
+## Settings
+
+In `site.json`:
+
+- `url`: the public address of the site. While it is empty, share images, page URLs and canonical links are left out.
+- `links`: X and LinkedIn addresses. Empty ones are not shown.
+
+The About text is in `content/about.md`.
+
+`sw.js` removes the service worker and saved pages left in visitors' browsers by an earlier site at the same address. Leave it in place.

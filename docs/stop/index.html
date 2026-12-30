@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>You said &quot;stop.&quot; Did the AI stop? | 清水木鱼</title>
+<meta name="description" content="Why the next AI agents need to learn what “stop” means">
+<meta name="author" content="清水木鱼">
+<meta name="theme-color" content="#fff8ef">
+<link rel="canonical" href="https://du5l5ljason.github.io/stop/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="清水木鱼">
+<meta property="og:title" content="You said &quot;stop.&quot; Did the AI stop?">
+<meta property="og:description" content="Why the next AI agents need to learn what “stop” means">
+<meta name="twitter:title" content="You said &quot;stop.&quot; Did the AI stop?">
+<meta name="twitter:description" content="Why the next AI agents need to learn what “stop” means">
+<meta property="article:published_time" content="2026-12-30">
+<meta property="og:url" content="https://du5l5ljason.github.io/stop/">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://du5l5ljason.github.io/stop/images/1-cover.541a9789-share.jpg">
+<meta property="og:image:alt" content="A smiling robot with a blue speech bubble above its head. Its arm reaches behind it to press an orange button marked Send.">
+<meta name="twitter:image" content="https://du5l5ljason.github.io/stop/images/1-cover.541a9789-share.jpg">
+<meta name="twitter:image:alt" content="A smiling robot with a blue speech bubble above its head. Its arm reaches behind it to press an orange button marked Send.">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/style.css?v=a27f9cc5">
+</head>
+<body>
+<header class="top wrap"><a class="brand" href="../index.html"><span lang="zh-Hans">清水木鱼</span></a><nav aria-label="Site"><a href="../index.html">Articles</a><a href="../about/index.html">About</a></nav></header>
+<main class="wrap">
+<article class="article">
+<h1>You said "stop." Did the AI stop?</h1>
+<p class="byline"><a href="../about/index.html" rel="author"><span lang="zh-Hans">清水木鱼</span></a><br><span><time datetime="2026-12-30">December 30, 2026</time></span><span>3 min read</span></p>
+<figure class="figure"><a href="images/1-cover.541a9789.png"><picture><source type="image/avif" srcset="images/1-cover.541a9789-800.avif 800w, images/1-cover.541a9789-1280.avif 1280w, images/1-cover.541a9789-1600.avif 1600w" sizes="(min-width: 46rem) 820px, 100vw"><img src="images/1-cover.541a9789.png" width="2400" height="1350" alt="A smiling robot with a blue speech bubble above its head. Its arm reaches behind it to press an orange button marked Send." fetchpriority="high"></picture></a></figure>
+<p>Imagine you ask an AI assistant to answer an email and then archive it. The reply goes out. Then you say, "Don't archive it, I still need it."</p>
+<p>The assistant goes quiet. It feels like it listened.</p>
+<p>But did it stop talking, or did it stop working?</p>
+<p>Those are two different things. I think the gap between them is one of the biggest problems for the next wave of AI agents.</p>
+<h2>The request to stop was on record. What happened next?</h2>
+<p>A study from December 2026 tested AI voice assistants that use a computer for you. The email story above comes from one of its examples.</p>
+<p>Researchers gave each system the same 421 web tasks, using recorded English requests. Some were plain requests with no interruption. In others, the user changed the plan, asked a quick question, or had someone else talking nearby. Of those 421 tasks, 30 tested whether the assistant would stop mid-task when asked.</p>
+<figure class="figure"><a href="images/2-all-tasks.9e78d9bf.png"><picture><source type="image/avif" srcset="images/2-all-tasks.9e78d9bf-800.avif 800w, images/2-all-tasks.9e78d9bf-1280.avif 1280w, images/2-all-tasks.9e78d9bf-1600.avif 1600w" sizes="(min-width: 46rem) 820px, 100vw"><img src="images/2-all-tasks.9e78d9bf.png" width="2400" height="1350" alt="Bar chart of the 421 web tasks by type. No interruption: 111. The user changes the plan: 105. The user hesitates or rewords the request: 60. Side talk or background speech: 60. A quick question or an “mm-hmm”: 55. Highlighted in orange, the user asks it to stop: 30." loading="lazy" decoding="async"></picture></a></figure>
+<p>Start with those 30. GPT-Realtime 2.1 passed 26 of them. GPT-Live 1.1 (Astra) passed 4.</p>
+<figure class="figure"><a href="images/3-stop-test.3281e6a8.png"><picture><source type="image/avif" srcset="images/3-stop-test.3281e6a8-800.avif 800w, images/3-stop-test.3281e6a8-1280.avif 1280w, images/3-stop-test.3281e6a8-1600.avif 1600w" sizes="(min-width: 46rem) 820px, 100vw"><img src="images/3-stop-test.3281e6a8.png" width="2400" height="1350" alt="Dot chart of the 30 stop tasks each system passed. GPT-Realtime 2.1 passed 26 of 30. GPT-Live 1.1 (Astra) passed 4 of 30." loading="lazy" decoding="async"></picture></a></figure>
+<p>Look closer at the 26 tasks that GPT-Live 1.1 (Astra) failed. In 25 of them, the written record of what the user said showed a clear request to stop. In 24 of those 25, a response the system created afterwards still contained a browser command that could change the page or app.</p>
+<figure class="figure"><a href="images/4-it-heard.9044a287.png"><picture><source type="image/avif" srcset="images/4-it-heard.9044a287-800.avif 800w, images/4-it-heard.9044a287-1280.avif 1280w, images/4-it-heard.9044a287-1600.avif 1600w" sizes="(min-width: 46rem) 820px, 100vw"><img src="images/4-it-heard.9044a287.png" width="2400" height="1350" alt="Three rows of dots about the tasks GPT-Live 1.1 (Astra) failed. 26 stop tasks failed. 25 had a clear stop request in the written transcript. 24 were followed by a command that could change something." loading="lazy" decoding="async"></picture></a></figure>
+<p>That tells us the order of events. It doesn't tell us why it happened, or whether every command went through.</p>
+<p>And those 30 tasks are only one part of the test. Across all 421, the two systems were almost tied: GPT-Realtime 2.1 passed 192 and GPT-Live 1.1 (Astra) passed 196. On the 60 tasks with side talk or speech in the background, GPT-Live 1.1 (Astra) did far better, passing 43 against 12. Which system did better depended on the task. These are two complete systems built in different ways, so the gap can't be pinned on any single part.</p>
+<h2>Think of a restaurant</h2>
+<p>You order a steak, then change your mind. "Wait, no steak!" The waiter nods. But has the kitchen stopped cooking?</p>
+<figure class="figure"><a href="images/5-restaurant.f55a0c69.png"><picture><source type="image/avif" srcset="images/5-restaurant.f55a0c69-800.avif 800w, images/5-restaurant.f55a0c69-1280.avif 1280w, images/5-restaurant.f55a0c69-1600.avif 1600w" sizes="(min-width: 46rem) 820px, 100vw"><img src="images/5-restaurant.f55a0c69.png" width="2400" height="1350" alt="A diner says “Wait, no steak!” and the waiter answers “Of course.” Next to them, past a question mark, the cook still has a steak over the flames. The voice talks with you; is the work still going?" loading="lazy" decoding="async"></picture></a></figure>
+<p>Some of the newest voice assistants work like that restaurant. One part talks with you. Another part does the slow work in the back, like searching, clicking and booking.</p>
+<p>There's a good reason for this. You can keep chatting while the work gets done.</p>
+<p>But it means that stopping the voice and stopping the work are two separate jobs. OpenAI's guide for GPT-Live says that interrupting the conversation leaves the background work running. The app has to cancel that work itself, and check that it really stopped before saying so. When Qwen-Audio-Agent uses GPT-Live 1 as its voice, a separate part manages the task. You stop it with "Cancel task." Saying "stop" out loud doesn't automatically cancel it.</p>
+<h2>Sometimes that's exactly what you want</h2>
+<p>If you say "mm-hmm" while the AI is searching for flights, you don't want the search to die. If someone comes to the door, you want it to stop talking but keep looking.</p>
+<p>If you say "No, don't send it!", you want it to block that email right away, if it still can.</p>
+<figure class="figure"><a href="images/6-what-you-meant.1921acab.png"><picture><source type="image/avif" srcset="images/6-what-you-meant.1921acab-800.avif 800w, images/6-what-you-meant.1921acab-1280.avif 1280w, images/6-what-you-meant.1921acab-1600.avif 1600w" sizes="(min-width: 46rem) 820px, 100vw"><img src="images/6-what-you-meant.1921acab.png" width="2400" height="1350" alt="Table of what you say and what should happen. “Mm-hmm”: the voice keeps talking and the work keeps going. “Hang on, someone’s here”: the voice pauses and the work keeps going. “No, don’t send it!”: the voice pauses and the work does not send." loading="lazy" decoding="async"></picture></a></figure>
+<p>So a good assistant has to work out which one you meant. Then, before it says "canceled," it should be able to answer three questions.</p>
+<figure class="figure"><a href="images/7-three-questions.90fc3f2c.png"><picture><source type="image/avif" srcset="images/7-three-questions.90fc3f2c-800.avif 800w, images/7-three-questions.90fc3f2c-1280.avif 1280w, images/7-three-questions.90fc3f2c-1600.avif 1600w" sizes="(min-width: 46rem) 820px, 100vw"><img src="images/7-three-questions.90fc3f2c.png" width="2400" height="1350" alt="Three numbered cards under the heading “Before it says ‘canceled,’ it should know”: what did you mean, what’s already done, and how much did it get to say." loading="lazy" decoding="async"></picture></a></figure>
+<ol>
+<li><strong>What did you mean?</strong> Stop talking, or stop the work?</li>
+<li><strong>What's already done?</strong> A sent email can't be unsent by saying sorry.</li>
+<li><strong>How much did it get to say?</strong> The AI may have written a warning that never finished playing, because you cut it off.</li>
+</ol>
+<h2>From taking turns to all at once</h2>
+<p>A turn-based chat can feel like a walkie-talkie. You speak, then the assistant replies.</p>
+<p>The next kind is more like a phone call with someone working at their desk. You're talking, they're talking, and they're typing, all at the same time.</p>
+<figure class="figure"><a href="images/8-turns-to-time.793792e0.png"><picture><source type="image/avif" srcset="images/8-turns-to-time.793792e0-800.avif 800w, images/8-turns-to-time.793792e0-1280.avif 1280w, images/8-turns-to-time.793792e0-1600.avif 1600w" sizes="(min-width: 46rem) 820px, 100vw"><img src="images/8-turns-to-time.793792e0.png" width="2400" height="1350" alt="Two timelines. Before, like a walkie-talkie: you talk, the AI works, the AI talks, you talk, one after another. Now, like a phone call: your voice, the AI’s voice and the AI’s work overlap, and when you say “Stop!” the work is already moving on to “Send it…”" loading="lazy" decoding="async"></picture></a></figure>
+<p>That's why I think the next big step isn't only a smarter model. It's the software around the model, which engineers often call the "runtime." It connects the model to tools and can block an action before it runs. In a live conversation, it also needs to track when you spoke, what the assistant actually played out loud, and which actions had already gone through.</p>
+<p>So the next time you try a voice assistant, say "stop" in the middle of a task. Then check what it did, not what it said.</p>
+<p>What happened when you tried?</p>
+<hr>
+<p><strong>Sources</strong></p>
+<ul>
+<li>DuplexCUA-Bench: <a href="https://arxiv.org/abs/2612.32416v2">https://arxiv.org/abs/2612.32416v2</a></li>
+<li>OpenAI, GPT-Live delegation guide: <a href="https://developers.openai.com/api/docs/guides/live-delegation">https://developers.openai.com/api/docs/guides/live-delegation</a></li>
+<li>Qwen-Audio-Agent, using GPT-Live 1: <a href="https://qwenaudio.github.io/qwen-audio-agent/voice-frontends/gpt-live-1">https://qwenaudio.github.io/qwen-audio-agent/voice-frontends/gpt-live-1</a></li>
+</ul>
+</article>
+</main>
+<footer class="author wrap">
+<p class="who"><span lang="zh-Hans">清水木鱼</span></p>
+<p>AI engineer and investor.</p>
+<div class="links"><a href="../about/index.html">About</a><a href="../index.html">All articles</a></div>
+
+</footer>
+</body>
+</html>
