@@ -21,6 +21,9 @@ WIDTHS = (800, 1280, 1600)
 RESERVED = {"about", "assets"}
 WORDS_PER_MINUTE = 225
 IMAGE = re.compile(r"^\[Image (\d+): .*\]$")
+PHOTO = re.compile(r"^!\[([^\]]*)\]\(images/([^)\s]+)\)$")
+CJK = re.compile(r"[\u3400-\u9fff]")
+CJK_PER_MINUTE = 400
 
 SITE = json.loads((ROOT / "site.json").read_text("utf-8"))
 SITE_URL = SITE["url"].rstrip("/") + "/" if SITE["url"] else ""
@@ -32,6 +35,36 @@ def fail(message):
 
 
 # ---------- Markdown ----------
+
+def curly(text):
+    """Straight quotes to curly ones, leaving code and link addresses alone."""
+    keep = re.compile(r"(```.*?```|`[^`\n]+`|\]\([^)\n]*\)|https?://\S+)", re.S)
+
+    def swap(m):
+        before, after = text[m.start() - 1:m.start()], text[m.end():m.end() + 1]
+        opens = (not before or before in " \n\t([{*\"'\u2014") and after.strip() != ""
+        return ("\u201c" if opens else "\u201d") if m[0] == '"' else ("\u2018" if opens else "\u2019")
+
+    kept = [m.span() for m in keep.finditer(text)]
+    return re.sub("[\"']", lambda m: m[0] if any(a <= m.start() < b for a, b in kept) else swap(m), text)
+
+
+def resolve_references(text):
+    """[text][ref] and [^note], with '[ref]: address' lines, become plain links."""
+    definition = re.compile(r"^ {0,3}\[([^\]\n]+)\]:[ \t]+(\S+)[ \t]*$", re.M)
+    refs = dict(definition.findall(text))
+    text = definition.sub("", text)
+    text = re.sub(r"\[([^\]\n]+)\]\[([^\]\n]+)\]", lambda m: "[%s](%s)" % (m[1], refs[m[2]]) if m[2] in refs else m[0], text)
+    return re.sub(r"\[(\^([^\]\n]+))\]", lambda m: "[%s](%s)" % (m[2], refs[m[1]]) if m[1] in refs else m[0], text)
+
+
+def table(rows):
+    """A pipe table: header, alignment row, body."""
+    cells = [[c.strip() for c in row.strip().strip("|").split("|")] for row in rows]
+    align = ["center" if c[0] == c[-1] == ":" else "right" if c[-1] == ":" else "left" for c in cells[1]]
+    line = lambda tag, row: "<tr>%s</tr>" % "".join('<%s class="%s">%s</%s>' % (tag, a, inline(c), tag) for a, c in zip(align, row))
+    return '<div class="table"><table>\n<thead>%s</thead>\n<tbody>%s</tbody>\n</table></div>' % (
+        line("th", cells[0]), "\n".join(line("td", row) for row in cells[2:]))
 
 def inline(text):
     """Bold, italic, code, [text](url) and bare links. Everything else is literal."""
@@ -71,7 +104,7 @@ def name_span():
 def markdown(source, figure=None):
     """Turn the Markdown used in articles into HTML."""
     out, lines, i = [], source.split("\n"), 0
-    starts = re.compile(r"^(#{1,3} |\[Image \d+:|---$|```|> |[-*] |\d+\. )")
+    starts = re.compile(r"^(#{1,3} |\[Image \d+:|-{3,}$|!\[|```|> |[-*] |\d+\. )")
     while i < len(lines):
         line = lines[i].rstrip()
         if not line:
@@ -82,12 +115,19 @@ def markdown(source, figure=None):
                 fail("a ``` code block is never closed")
             out.append("<pre><code>%s</code></pre>" % esc("\n".join(lines[i + 1:end]), quote=False))
             i = end + 1
-        elif line == "---":
+        elif re.fullmatch(r"-{3,}", line):
             out.append("<hr>")
             i += 1
         elif IMAGE.match(line):
             out.append(figure(IMAGE.match(line)[1]))
             i += 1
+        elif PHOTO.match(line):
+            out.append(figure(PHOTO.match(line)[2], PHOTO.match(line)[1]))
+            i += 1
+        elif line.startswith("|") and i + 1 < len(lines) and re.fullmatch(r"[|:\- ]+", lines[i + 1]):
+            end = next((n for n in range(i, len(lines)) if not lines[n].startswith("|")), len(lines))
+            out.append(table(lines[i:end]))
+            i = end
         elif re.match(r"#{1,3} ", line):
             marks, text = line.split(" ", 1)
             out.append("<h%d>%s</h%d>" % (len(marks), inline(text), len(marks)))
@@ -101,7 +141,7 @@ def markdown(source, figure=None):
                 i += 1
             tag = "ol" if ordered else "ul"
             out.append("<%s>\n%s\n</%s>" % (tag, "\n".join(items), tag))
-        elif line.startswith("> "):
+        elif line.startswith(">"):
             quoted = []
             while i < len(lines) and lines[i].startswith(">"):
                 quoted.append(lines[i][1:].strip())
@@ -129,27 +169,41 @@ def sips(source, target, *options):
         fail("sips could not convert %s: %s" % (source.name, done.stderr.strip()))
 
 
+def image_size(data, name):
+    if data[:8] == b"\x89PNG\r\n\x1a\n":
+        return struct.unpack(">II", data[16:24])
+    if data[:2] == b"\xff\xd8":
+        if b"Exif\0" in data[:4096]:
+            fail("%s still has camera data (it can include the location); strip it first" % name)
+        at = 2
+        while at < len(data) - 9:
+            marker, length = data[at + 1], struct.unpack(">H", data[at + 2:at + 4])[0]
+            if 0xC0 <= marker <= 0xCF and marker not in (0xC4, 0xC8, 0xCC):
+                return struct.unpack(">HH", data[at + 5:at + 9])[::-1]
+            at += 2 + length
+    fail("%s is not a PNG or JPEG" % name)
+
+
 def prepare_image(source, folder, alt):
-    """Write AVIF sizes plus the original PNG. The hash in the name means an
+    """Write AVIF sizes plus the original file. The hash in the name means an
     unchanged image is never converted twice and a changed one is never stale."""
     data = source.read_bytes()
-    if data[:8] != b"\x89PNG\r\n\x1a\n":
-        fail("%s is not a PNG" % source.name)
-    width, height = struct.unpack(">II", data[16:24])
+    width, height = image_size(data, source.name)
     stem = "%s.%s" % (source.stem, hashlib.sha256(data).hexdigest()[:8])
     folder.mkdir(parents=True, exist_ok=True)
-    png = folder / (stem + ".png")
-    if not png.exists():
-        png.write_bytes(data)
+    full = folder / (stem + source.suffix)
+    if not full.exists():
+        full.write_bytes(data)
     sizes = []
+    quality = "70" if source.suffix == ".png" else "45"  # drawings show artefacts sooner than photos
     for w in WIDTHS:
         if w <= width:
             target = folder / ("%s-%d.avif" % (stem, w))
             # Browsers draw nothing for a sips AVIF with an odd height, so keep it even.
             h = round(w * height / width / 2) * 2
-            sips(source, target, "-z", str(h), str(w), "-s", "format", "avif", "-s", "formatOptions", "70")
+            sips(source, target, "-z", str(h), str(w), "-s", "format", "avif", "-s", "formatOptions", quality)
             sizes.append((target.name, w))
-    return {"png": png.name, "sizes": sizes, "width": width, "height": height, "alt": alt, "source": source, "stem": stem}
+    return {"full": full.name, "sizes": sizes, "width": width, "height": height, "alt": alt, "source": source, "stem": stem}
 
 
 def picture(image, base, sizes, eager=False):
@@ -158,7 +212,7 @@ def picture(image, base, sizes, eager=False):
     return (
         '<picture><source type="image/avif" srcset="%s" sizes="%s">'
         '<img src="%s%s" width="%d" height="%d" alt="%s" %s></picture>'
-        % (esc(srcset), sizes, base, esc(image["png"]), image["width"], image["height"], esc(image["alt"]), load)
+        % (esc(srcset), sizes, base, esc(image["full"]), image["width"], image["height"], esc(image["alt"]), load)
     )
 
 
@@ -171,41 +225,68 @@ def load_article(folder):
     for needed in ("article.md", "meta.json"):
         if not (folder / needed).exists():
             fail("content/%s/%s is missing" % (slug, needed))
-    text = (folder / "article.md").read_text("utf-8")
+    text = resolve_references((folder / "article.md").read_text("utf-8"))
     meta = json.loads((folder / "meta.json").read_text("utf-8"))
+    lang = meta.get("lang", "en")
+    if lang == "en":
+        text = curly(text)
     title, _, body = text.partition("\n")
     if not title.startswith("# "):
         fail("content/%s/article.md must start with '# Title'" % slug)
     try:
         date = datetime.date.fromisoformat(meta["date"])
-        summary = meta["summary"]
     except (KeyError, ValueError):
-        fail("content/%s/meta.json needs a summary and a date like 2026-01-31" % slug)
+        fail("content/%s/meta.json needs a date like 2026-01-31" % slug)
+    earlier = meta.get("earlier", False)
+    if not earlier and not meta.get("summary"):
+        fail("content/%s/meta.json needs a summary" % slug)
+    path = meta.get("path", slug).strip("/") + "/"
 
-    images = {}
-    for line in body.split("\n"):
-        match = IMAGE.match(line.rstrip())
-        if not match:
-            continue
-        number = match[1]
-        found = list((folder / "images").glob(number + "-*.png"))
-        if len(found) != 1:
-            fail("content/%s/images needs exactly one %s-*.png, found %d" % (slug, number, len(found)))
-        alt = meta.get("alt", {}).get(number)
+    def prepare(source, key):
+        alt = meta.get("alt", {}).get(key)
+        if not source.exists():
+            fail("content/%s/images/%s is missing" % (slug, source.name))
         if not alt:
-            fail("content/%s/meta.json has no alt text for image %s" % (slug, number))
-        images[number] = prepare_image(found[0], OUT / slug / "images", alt)
-    if not images:
-        fail("content/%s needs at least one image; the first is the cover" % slug)
-    cover = next(iter(images.values()))
-    share = "%s-share.jpg" % cover["stem"]
-    sips(cover["source"], OUT / slug / "images" / share, "--resampleWidth", "1200", "-s", "format", "jpeg", "-s", "formatOptions", "88")
+            fail("content/%s/meta.json has no alt text for image %s" % (slug, key))
+        return prepare_image(source, OUT / path / "images", alt)
 
-    prose = "\n".join(l for l in body.split("\n---\n")[0].split("\n") if not IMAGE.match(l))
+    images, share_source, prose = {}, None, []
+    for line in body.split("\n"):
+        numbered, photo = IMAGE.match(line.rstrip()), PHOTO.match(line.rstrip())
+        if numbered:
+            number = numbered[1]
+            found = list((folder / "images").glob(number + "-*.png"))
+            if len(found) != 1:
+                fail("content/%s/images needs exactly one %s-*.png, found %d" % (slug, number, len(found)))
+            shown = found[0]
+            if not images:
+                share_source = found[0]
+                if meta.get("cover"):
+                    shown = folder / "images" / meta["cover"]
+            images[number] = prepare(shown, number)
+        elif photo:
+            images[photo[2]] = prepare(folder / "images" / photo[2], photo[2])
+            share_source = share_source or folder / "images" / photo[2]
+        else:
+            prose.append(line)
+    if not images and not earlier:
+        fail("content/%s needs at least one image; the first is the cover" % slug)
+
+    share = None
+    if share_source:
+        digest = hashlib.sha256(share_source.read_bytes()).hexdigest()[:8]
+        share = "%s.%s-share.jpg" % (share_source.stem, digest)
+        sips(share_source, OUT / path / "images" / share, "--resampleWidth", "1200", "-s", "format", "jpeg", "-s", "formatOptions", "88")
+
+    # An earlier post may have no summary; its first paragraph describes it to search engines.
+    summary = curly(meta["summary"]) if meta.get("summary") else re.sub(r"[*`]", "", next(l for l in prose if l.strip()))
+    prose = re.split(r"\n---\n", "\n".join(prose))[0]
+    minutes = len(CJK.sub(" ", prose).split()) / WORDS_PER_MINUTE + len(CJK.findall(prose)) / CJK_PER_MINUTE
     return {
-        "slug": slug, "title": title[2:].strip(), "body": body.lstrip("\n"), "date": date, "summary": summary,
-        "images": images, "cover": cover, "share": "%s/images/%s" % (slug, share),
-        "minutes": max(1, round(len(prose.split()) / WORDS_PER_MINUTE)),
+        "slug": slug, "path": path, "root": "../" * path.count("/"), "lang": lang, "earlier": earlier,
+        "title": title[2:].strip(), "body": body.lstrip("\n"), "date": date, "summary": summary,
+        "images": images, "cover": next(iter(images.values()), None), "share": share and path + "images/" + share,
+        "minutes": max(1, round(minutes)),
     }
 
 
@@ -215,8 +296,10 @@ def date_html(date):
 
 # ---------- Pages ----------
 
-def page(path, title, description, main, root="", here="", share=None, article=None):
-    """path is the page's address below the site root: '' or 'stop/'."""
+def page(path, title, description, main, root="", here="", share=None, article=None, missing=False):
+    """path is the page's address below the site root: '' or 'stop/'.
+    missing marks 404.html, which has no address of its own."""
+    share = share if share and share["share"] else None
     tags = [
         ("property", "og:type", "article" if article else "website"),
         ("property", "og:site_name", SITE["name"]),
@@ -228,7 +311,7 @@ def page(path, title, description, main, root="", here="", share=None, article=N
     if article:
         tags.append(("property", "article:published_time", article["date"].isoformat()))
     canonical = ""
-    if SITE_URL:
+    if SITE_URL and not missing:
         canonical = '<link rel="canonical" href="%s">\n' % esc(SITE_URL + path)
         tags.append(("property", "og:url", SITE_URL + path))
         tags.append(("name", "twitter:card", "summary_large_image" if share else "summary"))
@@ -249,7 +332,9 @@ def page(path, title, description, main, root="", here="", share=None, article=N
     )
     full_title = title if SITE["name"] in title else "%s | %s" % (title, SITE["name"])
     css = hashlib.sha256((ROOT / "style.css").read_bytes()).hexdigest()[:8]
-    target = OUT / path / "index.html"
+    if missing:
+        canonical = '<meta name="robots" content="noindex">\n'
+    target = OUT / "404.html" if missing else OUT / path / "index.html"
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(f"""<!doctype html>
 <html lang="en">
@@ -276,22 +361,36 @@ def social_links():
     return "".join('<a href="%s" rel="me">%s</a>' % (esc(url), esc(label)) for label, url in SITE["links"].items() if url)
 
 
-def build_home(articles):
+def build_home(articles, earlier):
     items = []
     for n, a in enumerate(articles):
-        cover = picture(a["cover"], a["slug"] + "/images/", "(min-width: 72rem) 840px, (min-width: 60rem) 70vw, 100vw", eager=n == 0)
+        cover = picture(a["cover"], a["path"] + "images/", "(min-width: 72rem) 840px, (min-width: 60rem) 70vw, 100vw", eager=n == 0)
         items.append(f"""<li>
-<div class="figure"><a href="{a["slug"]}/index.html" tabindex="-1" aria-hidden="true">{cover}</a></div>
-<h2><a href="{a["slug"]}/index.html">{inline(a["title"])}</a></h2>
+<div class="figure"><a href="{a["path"]}index.html" tabindex="-1" aria-hidden="true">{cover}</a></div>
+<h2><a href="{a["path"]}index.html">{inline(a["title"])}</a></h2>
 <p>{inline(a["summary"])}</p>
 <p class="meta">{date_html(a["date"])}</p>
 </li>""")
+    old = ""
+    if earlier:
+        rows = "\n".join(
+            '<li><a href="%sindex.html">%s</a> <span class="meta">%s</span></li>' % (e["path"], inline(e["title"]), date_html(e["date"]))
+            for e in earlier
+        )
+        old = f"""<section class="earlier">
+<h2>Earlier writing</h2>
+<p>These posts are in Chinese.</p>
+<ul>
+{rows}
+</ul>
+</section>"""
     main = f"""<main class="home wrap wide">
 <div><h1 class="name" lang="zh-Hans">{esc(SITE["name"])}</h1>
 <p class="tagline">{esc(SITE["tagline"])}</p></div>
-<ul class="list">
+<div class="writing"><ul class="list">
 {"".join(items)}
 </ul>
+{old}</div>
 </main>"""
     page("", SITE["name"], SITE["tagline"], main, here="home", share=articles[0])
 
@@ -299,38 +398,48 @@ def build_home(articles):
 def build_article(a, articles):
     first = [True]
 
-    def figure(number):
+    def figure(number, caption=None):
         image = a["images"][number]
         eager, first[0] = first[0], False
         shown = picture(image, "images/", "(min-width: 46rem) 820px, 100vw", eager)
-        return '<figure class="figure"><a href="images/%s">%s</a></figure>' % (esc(image["png"]), shown)
+        kind, text = "figure", ""
+        if caption is not None:
+            kind, text = "photo", "<figcaption>%s</figcaption>" % inline(caption)
+        return '<figure class="%s"><a href="images/%s">%s</a>%s</figure>' % (kind, esc(image["full"]), shown, text)
+
+    root = a["root"]
+    body = markdown(a["body"], figure)
+    if "<h2>" not in body:  # keep the outline in order when a post starts at ###
+        body = body.replace("<h3>", "<h2>").replace("</h3>", "</h2>")
+    if a["lang"] != "en":
+        body = '<div lang="%s">\n%s\n</div>' % (esc(a["lang"]), body)
 
     others = [o for o in articles if o is not a][:3]
     more = ""
     if others:
         rows = "".join(
-            '<li><h3><a href="../%s/index.html">%s</a></h3><p>%s</p></li>' % (o["slug"], inline(o["title"]), inline(o["summary"]))
+            '<li><h3><a href="%s%sindex.html">%s</a></h3><p>%s</p></li>' % (root, o["path"], inline(o["title"]), inline(o["summary"]))
             for o in others
         )
         more = '<section class="more"><h2>More articles</h2><ul class="list">%s</ul></section>' % rows
     main = f"""<main class="wrap">
 <article class="article">
 <h1>{inline(a["title"])}</h1>
-<p class="byline"><a href="../about/index.html" rel="author">{name_span()}</a><br><span>{date_html(a["date"])}</span><span>{a["minutes"]} min read</span></p>
-{markdown(a["body"], figure)}
+<p class="byline"><a href="{root}about/index.html" rel="author">{name_span()}</a><br><span>{date_html(a["date"])}</span><span>{a["minutes"]} min read</span></p>
+{body}
 </article>
 </main>
 <footer class="author wrap">
 <p class="who">{name_span()}</p>
 <p>{esc(SITE["tagline"])}</p>
-<div class="links"><a href="../about/index.html">About</a><a href="../index.html">All articles</a>{social_links()}</div>
+<div class="links"><a href="{root}about/index.html">About</a><a href="{root}index.html">All articles</a>{social_links()}</div>
 {more}
 </footer>"""
-    page(a["slug"] + "/", a["title"], a["summary"], main, root="../", share=a, article=a)
+    page(a["path"], a["title"], a["summary"], main, root=root, share=a, article=a)
 
 
 def build_about():
-    text = (CONTENT / "about.md").read_text("utf-8")
+    text = curly((CONTENT / "about.md").read_text("utf-8"))
     social = social_links()
     main = f"""<main class="about wrap">
 <h1 class="name" lang="zh-Hans">{esc(SITE["name"])}</h1>
@@ -340,6 +449,16 @@ def build_about():
     page("about/", "About " + SITE["name"], " ".join(text.split()), main, root="../", here="about")
 
 
+def build_missing():
+    # GitHub Pages serves this file at whatever address was asked for, so its links start at /.
+    main = """<main class="about wrap">
+<h1 class="lost">Page not found</h1>
+<div class="bio"><p>There is no page at this address. It may have been part of an older version of this site.</p></div>
+<div class="links"><a href="/index.html">All articles</a></div>
+</main>"""
+    page("", "Page not found", "There is no page at this address.", main, root="/", missing=True)
+
+
 ICON = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#1d4ed8"/>'
         '<text x="32" y="47" font-size="42" font-weight="600" text-anchor="middle" fill="#fff" '
         'font-family="PingFang SC,Microsoft YaHei,Noto Sans CJK SC,sans-serif">鱼</text></svg>\n')
@@ -347,35 +466,40 @@ ICON = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width
 
 def remove_stale(articles):
     """Drop output for articles and images that no longer exist."""
-    keep = RESERVED | {a["slug"] for a in articles}
-    for folder in OUT.iterdir():
-        if folder.is_dir() and folder.name not in keep:
-            shutil.rmtree(folder)
+    current = {OUT / "about/index.html", OUT / "assets/icon.svg", OUT / "assets/style.css"}
     for a in articles:
-        current = {Path(a["share"]).name}
+        current.add(OUT / a["path"] / "index.html")
+        if a["share"]:
+            current.add(OUT / a["share"])
         for image in a["images"].values():
-            current |= {image["png"], *(name for name, _ in image["sizes"])}
-        for file in (OUT / a["slug"] / "images").iterdir():
-            if file.name not in current:
-                file.unlink()
+            for name in [image["full"], *(name for name, _ in image["sizes"])]:
+                current.add(OUT / a["path"] / "images" / name)
+    for item in sorted(OUT.rglob("*"), reverse=True):  # files before their folders
+        if item.is_dir():
+            if not any(item.iterdir()):
+                item.rmdir()
+        elif item.parent != OUT and item not in current:
+            item.unlink()
 
 
 def main():
     folders = sorted(f for f in CONTENT.iterdir() if f.is_dir())
-    if not folders:
-        fail("no article folders in content/")
     (OUT / "assets").mkdir(parents=True, exist_ok=True)
-    articles = sorted((load_article(f) for f in folders), key=lambda a: a["date"], reverse=True)
-    remove_stale(articles)
+    everything = sorted((load_article(f) for f in folders), key=lambda a: a["date"], reverse=True)
+    articles = [a for a in everything if not a["earlier"]]
+    if not articles:
+        fail("no articles in content/")
     (OUT / ".nojekyll").touch()
     (OUT / "assets" / "icon.svg").write_text(ICON, "utf-8")
     shutil.copyfile(ROOT / "style.css", OUT / "assets" / "style.css")
     shutil.copyfile(ROOT / "sw.js", OUT / "sw.js")
-    build_home(articles)
+    build_home(articles, [a for a in everything if a["earlier"]])
     build_about()
-    for a in articles:
+    build_missing()
+    for a in everything:
         build_article(a, articles)
-    print("Built %d article(s) into docs/" % len(articles))
+    remove_stale(everything)
+    print("Built %d article(s) into docs/" % len(everything))
 
 
 main()

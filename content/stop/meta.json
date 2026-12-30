@@ -1,6 +1,7 @@
 {
   "date": "2026-12-30",
   "summary": "Why the next AI agents need to learn what “stop” means",
+  "cover": "cover-plain.png",
   "alt": {
     "1": "A smiling robot with a blue speech bubble above its head. Its arm reaches behind it to press an orange button marked Send.",
     "2": "Bar chart of the 421 web tasks by type. No interruption: 111. The user changes the plan: 105. The user hesitates or rewords the request: 60. Side talk or background speech: 60. A quick question or an “mm-hmm”: 55. Highlighted in orange, the user asks it to stop: 30.",

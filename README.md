@@ -14,7 +14,8 @@ Needs Python 3.9 or later and nothing else. New or changed images are resized wi
 2. Add `article.md`. The first line is `# Title`. Put `[Image 1: note]` on its own line wherever an image goes. The first image is the cover.
 3. Add PNG files to `images/` in that folder, named by number: `1-cover.png`, `2-chart.png`.
 4. Add `meta.json` with the date, a one-line summary and alt text for each image. Copy `content/stop/meta.json` to start.
-5. Run the build command.
+5. If the cover has words on it, add a version without words to `images/` and name it in `meta.json` as `cover`. The page shows that one, and image 1 is used only when the link is shared.
+6. Run the build command.
 
 ## Settings
 
@@ -22,6 +23,10 @@ In `site.json`:
 
 - `url`: the public address of the site. While it is empty, share images, page URLs and canonical links are left out.
 - `links`: X and LinkedIn addresses. Empty ones are not shown.
+
+Straight quotes in English articles are shown as curly ones; the Markdown is not changed.
+
+Two older posts keep their original addresses with `path` in their `meta.json`. `earlier` puts them in the "Earlier writing" section, and `lang` marks their language.
 
 The About text is in `content/about.md`.
 
