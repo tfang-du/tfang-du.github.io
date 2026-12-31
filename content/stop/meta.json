@@ -9,7 +9,7 @@
     "4": "Three rows of dots about the tasks GPT-Live 1.1 (Astra) failed. 26 stop tasks failed. 25 had a clear stop request in the written transcript. 24 were followed by a command that could change something.",
     "5": "A diner says “Wait, no steak!” and the waiter answers “Of course.” Next to them, past a question mark, the cook still has a steak over the flames. The voice talks with you; is the work still going?",
     "6": "Table of what you say and what should happen. “Mm-hmm”: the voice keeps talking and the work keeps going. “Hang on, someone’s here”: the voice pauses and the work keeps going. “No, don’t send it!”: the voice pauses and the work does not send.",
-    "7": "Three numbered cards under the heading “Before it says ‘canceled,’ it should know”: what did you mean, what’s already done, and how much did it get to say.",
+    "7": "Three numbered cards under the heading “Before it says ‘canceled,’ it should know”: what did you mean: stop talking, or stop the work? What’s already done: a sent email can’t be unsent by saying sorry. How much did it get to say: you may have cut it off before the important part.",
     "8": "Two timelines. Before, like a walkie-talkie: you talk, the AI works, the AI talks, you talk, one after another. Now, like a phone call: your voice, the AI’s voice and the AI’s work overlap, and when you say “Stop!” the work is already moving on to “Send it…”"
   }
 }

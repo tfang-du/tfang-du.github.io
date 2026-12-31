@@ -8,6 +8,7 @@ import hashlib
 import html
 import json
 import re
+import runpy
 import shutil
 import struct
 import subprocess
@@ -18,6 +19,7 @@ ROOT = Path(__file__).resolve().parent
 CONTENT = ROOT / "content"
 OUT = ROOT / "docs"
 AVATAR = ROOT / "avatar"
+FONTS = ROOT / "fonts"
 WIDTHS = (800, 1280, 1600)
 RESERVED = {"about", "assets"}
 WORDS_PER_MINUTE = 225
@@ -251,11 +253,20 @@ def load_article(folder):
             fail("content/%s/meta.json has no alt text for image %s" % (slug, key))
         return prepare_image(source, OUT / path / "images", alt)
 
+    # Images drawn as real text in the page instead of a picture file.
+    drawn = runpy.run_path(str(folder / "figures.py"))["FIGURES"] if (folder / "figures.py").exists() else {}
+
     images, share_source, prose = {}, None, []
     for line in body.split("\n"):
         numbered, photo = IMAGE.match(line.rstrip()), PHOTO.match(line.rstrip())
         if numbered:
             number = numbered[1]
+            if number in drawn:
+                if not images:
+                    fail("content/%s: image %s is the cover, so it must be a PNG" % (slug, number))
+                if not meta.get("alt", {}).get(number):
+                    fail("content/%s/meta.json has no alt text for image %s" % (slug, number))
+                continue
             found = list((folder / "images").glob(number + "-*.png"))
             if len(found) != 1:
                 fail("content/%s/images needs exactly one %s-*.png, found %d" % (slug, number, len(found)))
@@ -286,7 +297,7 @@ def load_article(folder):
     return {
         "slug": slug, "path": path, "root": "../" * path.count("/"), "lang": lang, "earlier": earlier,
         "title": title[2:].strip(), "body": body.lstrip("\n"), "date": date, "summary": summary,
-        "images": images, "cover": next(iter(images.values()), None), "share": share and path + "images/" + share,
+        "images": images, "drawn": drawn, "alt": meta.get("alt", {}), "cover": next(iter(images.values()), None), "share": share and path + "images/" + share,
         "minutes": max(1, round(minutes)),
     }
 
@@ -348,6 +359,8 @@ def page(path, title, description, main, root="", here="", share=None, article=N
 <meta name="theme-color" content="#fff8ef">
 {canonical}{meta}
 <link rel="icon" href="{root}assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="{root}assets/fonts/IBMPlexSans-Regular-Latin1.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{root}assets/fonts/IBMPlexSans-Bold-Latin1.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{root}assets/style.css?v={css}">
 </head>
 <body>
@@ -417,10 +430,22 @@ def build_home(articles, earlier):
     page("", SITE["name"], SITE["tagline"], main, here="home", share=articles[0])
 
 
+def drawing(parts, alt):
+    """A figure made of text and inline SVG. Screen readers get the title, the alt
+    text in place of the drawing, and the source line."""
+    title, note, body, source = parts
+    return (
+        '<figure class="drawn"><figcaption>%s</figcaption>%s\n<div class="drawing" role="img" aria-label="%s">%s</div>%s</figure>'
+        % (title, '<p class="note">%s</p>' % note if note else "", esc(alt), body, '\n<p class="source">%s</p>' % source if source else "")
+    )
+
+
 def build_article(a, articles):
     first = [True]
 
     def figure(number, caption=None):
+        if caption is None and number in a["drawn"]:
+            return drawing(a["drawn"][number], a["alt"][number])
         image = a["images"][number]
         eager, first[0] = first[0], False
         shown = picture(image, "images/", "(min-width: 46rem) 820px, 100vw", eager)
@@ -495,6 +520,7 @@ def remove_stale(articles):
     current = {OUT / "about/index.html", OUT / "assets/icon.svg", OUT / "assets/style.css"}
     for name in ("still.webp", "avatar.avif", "full.webp"):
         current.add(OUT / "assets" / name)
+    current.update(OUT / "assets/fonts" / f.name for f in FONTS.iterdir())
     for a in articles:
         current.add(OUT / a["path"] / "index.html")
         if a["share"]:
@@ -521,6 +547,9 @@ def main():
     (OUT / "assets" / "icon.svg").write_text(ICON, "utf-8")
     shutil.copyfile(ROOT / "style.css", OUT / "assets" / "style.css")
     shutil.copyfile(ROOT / "sw.js", OUT / "sw.js")
+    (OUT / "assets/fonts").mkdir(exist_ok=True)
+    for font in FONTS.iterdir():
+        shutil.copyfile(font, OUT / "assets/fonts" / font.name)
     build_home(articles, [a for a in everything if a["earlier"]])
     build_about()
     build_missing()

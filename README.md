@@ -15,7 +15,8 @@ Needs Python 3.9 or later and nothing else. New or changed images are resized wi
 3. Add PNG files to `images/` in that folder, named by number: `1-cover.png`, `2-chart.png`.
 4. Add `meta.json` with the date, a one-line summary and alt text for each image. Copy `content/stop/meta.json` to start.
 5. If the cover has words on it, add a version without words to `images/` and name it in `meta.json` as `cover`. The page shows that one, and image 1 is used only when the link is shared.
-6. Run the build command.
+6. To show a figure as real text instead of a picture, add `figures.py` with a `FIGURES` entry for its number, as in `content/stop/figures.py`. It then needs no PNG, but still needs alt text.
+7. Run the build command.
 
 ## Settings
 
@@ -27,6 +28,8 @@ In `site.json`:
 Straight quotes in English articles are shown as curly ones; the Markdown is not changed.
 
 Two older posts keep their original addresses with `path` in their `meta.json`. `earlier` puts them in the "Earlier writing" section, and `lang` marks their language.
+
+The font is IBM Plex Sans, in `fonts/`: unmodified Latin files from IBM's `@ibm/plex-sans` 2.0.0 package, with its licence. Chinese text uses the reader's own system font.
 
 The About text is in `content/about.md`. The avatar files are in `avatar/`: `avatar.avif` moves on the home page, `still.webp` is its first frame, and `full.webp` is the picture on the About page. All three have transparent backgrounds. Their description for screen readers is `avatar` in `site.json`.
 
