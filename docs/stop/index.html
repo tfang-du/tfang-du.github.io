@@ -24,7 +24,7 @@
 <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../assets/fonts/IBMPlexSans-Regular-Latin1.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../assets/fonts/IBMPlexSans-Bold-Latin1.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../assets/style.css?v=a04da74e">
+<link rel="stylesheet" href="../assets/style.css?v=5996a325">
 <script defer src="../assets/count.js?v=792b7abd" data-goatcounter="https://qingshui-muyu.goatcounter.com/count"></script>
 <script defer src="../assets/like.js?v=2d3a7816"></script>
 </head>
@@ -91,27 +91,89 @@
 <li>Qwen-Audio-Agent, using GPT-Live 1: <a href="https://qwenaudio.github.io/qwen-audio-agent/voice-frontends/gpt-live-1">https://qwenaudio.github.io/qwen-audio-agent/voice-frontends/gpt-live-1</a></li>
 </ul>
 </article>
+<div class="actions">
 <div class="like" data-path="like/stop" data-title="Like: You said “stop.” Did the AI stop?" data-counter="https://qingshui-muyu.goatcounter.com/counter/like%2Fstop.json" hidden>
-<button type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5 C5 15.5 2.5 12 2.5 8.5 A4.75 4.75 0 0 1 12 6.5 A4.75 4.75 0 0 1 21.5 8.5 C21.5 12 19 15.5 12 20.5 Z"/></svg><span class="like-label">Like</span> <span class="like-number"></span></button><span class="unseen" role="status"></span>
+<button class="action" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5 C5 15.5 2.5 12 2.5 8.5 A4.75 4.75 0 0 1 12 6.5 A4.75 4.75 0 0 1 21.5 8.5 C21.5 12 19 15.5 12 20.5 Z"/></svg><span class="like-label">Like</span> <span class="like-number"></span></button><span class="unseen" role="status"></span>
 </div>
-<div class="share links" role="group" aria-label="Share this article">
-<a href="https://x.com/intent/post?text=You%20said%20%E2%80%9Cstop.%E2%80%9D%20Did%20the%20AI%20stop%3F&amp;url=https%3A%2F%2Ftfang-du.github.io%2Fstop%2F" data-goatcounter-click="share-x/stop" data-goatcounter-title="Share on X: You said “stop.” Did the AI stop?">Share on X</a><a href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Ftfang-du.github.io%2Fstop%2F" data-goatcounter-click="share-linkedin/stop" data-goatcounter-title="Share on LinkedIn: You said “stop.” Did the AI stop?">Share on LinkedIn</a><button type="button" data-url="https://tfang-du.github.io/stop/" data-goatcounter-click="copy-link/stop" data-goatcounter-title="Copy link: You said “stop.” Did the AI stop?" hidden>Copy link</button><span class="unseen" role="status"></span>
+<div class="share" data-url="https://tfang-du.github.io/stop/" data-title="You said “stop.” Did the AI stop?">
+<button class="action" type="button" aria-label="Share" aria-haspopup="menu" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5 V3.5 M7 8.5 L12 3.5 L17 8.5 M4 14 V18.5 A2 2 0 0 0 6 20.5 H18 A2 2 0 0 0 20 18.5 V14"/></svg></button>
+<div class="menu">
+<button class="copy" type="button" data-goatcounter-click="copy-link/stop" data-goatcounter-title="Copy link: You said “stop.” Did the AI stop?" hidden>Copy link</button>
+<a href="https://x.com/intent/post?text=You%20said%20%E2%80%9Cstop.%E2%80%9D%20Did%20the%20AI%20stop%3F&amp;url=https%3A%2F%2Ftfang-du.github.io%2Fstop%2F" data-goatcounter-click="share-x/stop" data-goatcounter-title="Share to X: You said “stop.” Did the AI stop?">Share to X</a>
+<a href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Ftfang-du.github.io%2Fstop%2F" data-goatcounter-click="share-linkedin/stop" data-goatcounter-title="Share to LinkedIn: You said “stop.” Did the AI stop?">Share to LinkedIn</a>
+<button class="system" type="button" data-goatcounter-click="share-system/stop" data-goatcounter-title="System share: You said “stop.” Did the AI stop?" hidden>More…</button>
+</div>
+<span class="done" role="status"></span>
 </div>
 <script>
+// The share button at the end of an article. build.py puts this in the page right
+// after the button. Without it the X and LinkedIn links stay visible as plain links.
 (function () {
-  var button = document.querySelector(".share button"), status = document.querySelector(".share [role=status]"), timer;
-  if (!navigator.clipboard || !navigator.clipboard.writeText) return;
+  var box = document.querySelector(".share"), button = box.querySelector(".action"),
+      menu = box.querySelector(".menu"), status = box.querySelector("[role=status]"),
+      copy = menu.querySelector(".copy"), system = menu.querySelector(".system"), timer;
+  copy.hidden = !(navigator.clipboard && navigator.clipboard.writeText);
+  system.hidden = !navigator.share;
+  var items = Array.prototype.filter.call(menu.children, function (item) { return !item.hidden; });
+
+  menu.setAttribute("role", "menu");
+  menu.setAttribute("aria-label", "Share this article");
+  items.forEach(function (item) { item.setAttribute("role", "menuitem"); item.tabIndex = -1; });
+  box.classList.add("ready");
   button.hidden = false;
-  function say(words) {
-    button.textContent = status.textContent = words;
-    clearTimeout(timer);
-    timer = setTimeout(function () { button.textContent = "Copy link"; status.textContent = ""; }, 2500);
+  menu.hidden = true;
+
+  function open(first) {
+    menu.hidden = false;
+    button.setAttribute("aria-expanded", "true");
+    // Open upwards when there is no room below, and never past the right edge.
+    var at = button.getBoundingClientRect(), page = document.documentElement.clientWidth;
+    menu.classList.toggle("up", at.bottom + menu.offsetHeight + 16 > innerHeight && at.top > menu.offsetHeight + 16);
+    menu.style.left = Math.min(0, page - 12 - at.left - menu.offsetWidth) + "px";
+    items[first ? 0 : items.length - 1].focus({ preventScroll: true });
   }
-  button.addEventListener("click", function () {
-    navigator.clipboard.writeText(button.dataset.url).then(function () { say("Copied"); }, function () { say("Not copied"); });
+
+  function close(back) {
+    if (menu.hidden) return;
+    if (back) button.focus({ preventScroll: true });
+    menu.hidden = true;
+    button.setAttribute("aria-expanded", "false");
+  }
+
+  function say(words) {
+    status.textContent = words;
+    clearTimeout(timer);
+    timer = setTimeout(function () { status.textContent = ""; }, 2500);
+  }
+
+  button.addEventListener("click", function () { menu.hidden ? open(true) : close(true); });
+  button.addEventListener("keydown", function (event) {
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    event.preventDefault();
+    open(event.key === "ArrowDown");
+  });
+  menu.addEventListener("keydown", function (event) {
+    var now = items.indexOf(document.activeElement), last = items.length - 1;
+    var next = { ArrowDown: now === last ? 0 : now + 1, ArrowUp: now <= 0 ? last : now - 1, Home: 0, End: last }[event.key];
+    if (next !== undefined) items[next].focus();
+    else if (event.key === " ") document.activeElement.click();
+    else if (event.key === "Tab") return close(true);  // Tab then moves on from the button
+    else return;
+    event.preventDefault();
+  });
+  document.addEventListener("keydown", function (event) { if (event.key === "Escape") close(true); });
+  document.addEventListener("pointerdown", function (event) { if (!box.contains(event.target)) close(false); });
+  menu.addEventListener("click", function (event) { if (event.target !== menu) close(true); });
+
+  copy.addEventListener("click", function () {
+    navigator.clipboard.writeText(box.dataset.url).then(function () { say("Link copied"); }, function () { say("Not copied"); });
+  });
+  system.addEventListener("click", function () {
+    navigator.share({ title: box.dataset.title, url: box.dataset.url }).catch(function () {});  // closed without sharing
   });
 })();
 </script>
+</div>
 </main>
 <footer class="author wrap">
 <p class="who"><span lang="zh-Hans">清水木鱼</span></p>

@@ -409,7 +409,7 @@ def like_button(a):
         return ""
     path = "like/" + a["path"].strip("/")
     return """<div class="like" data-path="%s" data-title="%s" data-counter="https://%s.goatcounter.com/counter/%s.json" hidden>
-<button type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5 C5 15.5 2.5 12 2.5 8.5 A4.75 4.75 0 0 1 12 6.5 A4.75 4.75 0 0 1 21.5 8.5 C21.5 12 19 15.5 12 20.5 Z"/></svg><span class="like-label">Like</span> <span class="like-number"></span></button><span class="unseen" role="status"></span>
+<button class="action" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5 C5 15.5 2.5 12 2.5 8.5 A4.75 4.75 0 0 1 12 6.5 A4.75 4.75 0 0 1 21.5 8.5 C21.5 12 19 15.5 12 20.5 Z"/></svg><span class="like-label">Like</span> <span class="like-number"></span></button><span class="unseen" role="status"></span>
 </div>
 """ % (esc(path), esc("Like: " + a["title"]), COUNTER, quote(path, safe=""))
 
@@ -483,37 +483,34 @@ def drawing(parts, alt):
     )
 
 
-COPY_SCRIPT = """<script>
-(function () {
-  var button = document.querySelector(".share button"), status = document.querySelector(".share [role=status]"), timer;
-  if (!navigator.clipboard || !navigator.clipboard.writeText) return;
-  button.hidden = false;
-  function say(words) {
-    button.textContent = status.textContent = words;
-    clearTimeout(timer);
-    timer = setTimeout(function () { button.textContent = "Copy link"; status.textContent = ""; }, 2500);
-  }
-  button.addEventListener("click", function () {
-    navigator.clipboard.writeText(button.dataset.url).then(function () { say("Copied"); }, function () { say("Not copied"); });
-  });
-})();
-</script>"""
-
-
-def share_row(a):
-    """Plain links to the share pages of X and LinkedIn. Nothing is loaded from
-    either site. The copy button stays hidden unless its script can work."""
+def share_button(a):
+    """One button that opens a menu. Nothing is loaded from X or LinkedIn. Without
+    JavaScript the two links show as they are and the button stays hidden."""
     if not SITE_URL:
         return ""
     url = SITE_URL + a["path"]
     x = "https://x.com/intent/post?text=%s&url=%s" % (quote(a["title"], safe=""), quote(url, safe=""))
     linkedin = "https://www.linkedin.com/sharing/share-offsite/?url=%s" % quote(url, safe="")
-    return """<div class="share links" role="group" aria-label="Share this article">
-<a href="%s"%s>Share on X</a><a href="%s"%s>Share on LinkedIn</a><button type="button" data-url="%s"%s hidden>Copy link</button><span class="unseen" role="status"></span>
+    event = lambda name, label: click_event(name, a, label)
+    return f"""<div class="share" data-url="{esc(url)}" data-title="{esc(a["title"])}">
+<button class="action" type="button" aria-label="Share" aria-haspopup="menu" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5 V3.5 M7 8.5 L12 3.5 L17 8.5 M4 14 V18.5 A2 2 0 0 0 6 20.5 H18 A2 2 0 0 0 20 18.5 V14"/></svg></button>
+<div class="menu">
+<button class="copy" type="button"{event("copy-link", "Copy link")} hidden>Copy link</button>
+<a href="{esc(x)}"{event("share-x", "Share to X")}>Share to X</a>
+<a href="{esc(linkedin)}"{event("share-linkedin", "Share to LinkedIn")}>Share to LinkedIn</a>
+<button class="system" type="button"{event("share-system", "System share")} hidden>More…</button>
 </div>
-%s""" % (
-        esc(x), click_event("share-x", a, "Share on X"), esc(linkedin), click_event("share-linkedin", a, "Share on LinkedIn"),
-        esc(url), click_event("copy-link", a, "Copy link"), COPY_SCRIPT)
+<span class="done" role="status"></span>
+</div>
+<script>
+{(ROOT / "share.js").read_text("utf-8").rstrip()}
+</script>
+"""
+
+
+def actions(a):
+    row = like_button(a) + share_button(a)
+    return '<div class="actions">\n%s</div>\n' % row if row else ""
 
 
 def build_article(a, articles):
@@ -551,8 +548,7 @@ def build_article(a, articles):
 <p class="byline"><a href="{root}about/index.html" rel="author">{name_span()}</a><br><span>{date_html(a["date"])}</span><span>{a["minutes"]} min read</span></p>
 {body}
 </article>
-{like_button(a)}{share_row(a)}
-</main>
+{actions(a)}</main>
 <footer class="author wrap">
 <p class="who">{name_span()}</p>
 <p>{esc(SITE["tagline"])}</p>

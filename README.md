@@ -26,7 +26,7 @@ In `site.json`:
 - `links`: profile addresses, shown on the About page. Empty ones are not shown.
 - `goatcounter`: the code of a GoatCounter site, for example `mycode` for `mycode.goatcounter.com`. While it is empty, nothing is counted and there is no like button.
 
-Each article ends with links to share it on X and LinkedIn and a button that copies its address. They need `url`.
+Each article ends with a share button. Its menu copies the address, opens the share pages of X and LinkedIn, or opens the share sheet of the reader's device where there is one. It needs `url`. The script is `share.js`.
 
 Straight quotes in English articles are shown as curly ones; the Markdown is not changed.
 
@@ -36,6 +36,6 @@ The font is IBM Plex Sans, in `fonts/`: unmodified Latin files from IBM's `@ibm/
 
 The About text is in `content/about.md`. The avatar files are in `avatar/`: `avatar.avif` moves on the home page, `still.webp` is its first frame, and `full.webp` is the picture on the About page. All three have transparent backgrounds. Their description for screen readers is `avatar` in `site.json`.
 
-With a GoatCounter code set, every page counts views, and articles count likes and clicks on the share links as the events `like/…`, `share-x/…`, `share-linkedin/…` and `copy-link/…`. Turn on "Allow adding visitor counts on your website" in the GoatCounter settings, or the like button shows no number. That setting lets anyone read the count of any page or event. To leave out your own visits, open any page once with `#toggle-goatcounter` at the end of its address. `goatcounter/count.js` is GoatCounter's own script (ISC licence), unmodified, from https://gc.zgo.at/count.js.
+With a GoatCounter code set, every page counts views, and articles count likes and choices in the share menu as the events `like/…`, `share-x/…`, `share-linkedin/…`, `copy-link/…` and `share-system/…`. Turn on "Allow adding visitor counts on your website" in the GoatCounter settings, or the like button shows no number. That setting lets anyone read the count of any page or event. To leave out your own visits, open any page once with `#toggle-goatcounter` at the end of its address. `goatcounter/count.js` is GoatCounter's own script (ISC licence), unmodified, from https://gc.zgo.at/count.js.
 
 `sw.js` removes the service worker and saved pages left in visitors' browsers by an earlier site at the same address. Leave it in place.
