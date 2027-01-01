@@ -23,7 +23,9 @@ Needs Python 3.9 or later and nothing else. New or changed images are resized wi
 In `site.json`:
 
 - `url`: the public address of the site. While it is empty, share images, page URLs and canonical links are left out.
-- `links`: X and LinkedIn addresses. Empty ones are not shown.
+- `links`: profile addresses, shown on the About page. Empty ones are not shown.
+
+Each article ends with links to share it on X and LinkedIn and a button that copies its address. They need `url`.
 
 Straight quotes in English articles are shown as curly ones; the Markdown is not changed.
 

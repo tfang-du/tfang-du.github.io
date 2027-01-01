@@ -14,6 +14,7 @@ import struct
 import subprocess
 import sys
 from pathlib import Path
+from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parent
 CONTENT = ROOT / "content"
@@ -440,6 +441,37 @@ def drawing(parts, alt):
     )
 
 
+COPY_SCRIPT = """<script>
+(function () {
+  var button = document.querySelector(".share button"), status = document.querySelector(".share [role=status]"), timer;
+  if (!navigator.clipboard || !navigator.clipboard.writeText) return;
+  button.hidden = false;
+  function say(words) {
+    button.textContent = status.textContent = words;
+    clearTimeout(timer);
+    timer = setTimeout(function () { button.textContent = "Copy link"; status.textContent = ""; }, 2500);
+  }
+  button.addEventListener("click", function () {
+    navigator.clipboard.writeText(button.dataset.url).then(function () { say("Copied"); }, function () { say("Not copied"); });
+  });
+})();
+</script>"""
+
+
+def share_row(a):
+    """Plain links to the share pages of X and LinkedIn. Nothing is loaded from
+    either site. The copy button stays hidden unless its script can work."""
+    if not SITE_URL:
+        return ""
+    url = SITE_URL + a["path"]
+    x = "https://x.com/intent/post?text=%s&url=%s" % (quote(a["title"], safe=""), quote(url, safe=""))
+    linkedin = "https://www.linkedin.com/sharing/share-offsite/?url=%s" % quote(url, safe="")
+    return """<div class="share links" role="group" aria-label="Share this article">
+<a href="%s">Share on X</a><a href="%s">Share on LinkedIn</a><button type="button" data-url="%s" hidden>Copy link</button><span class="unseen" role="status"></span>
+</div>
+%s""" % (esc(x), esc(linkedin), esc(url), COPY_SCRIPT)
+
+
 def build_article(a, articles):
     first = [True]
 
@@ -475,11 +507,12 @@ def build_article(a, articles):
 <p class="byline"><a href="{root}about/index.html" rel="author">{name_span()}</a><br><span>{date_html(a["date"])}</span><span>{a["minutes"]} min read</span></p>
 {body}
 </article>
+{share_row(a)}
 </main>
 <footer class="author wrap">
 <p class="who">{name_span()}</p>
 <p>{esc(SITE["tagline"])}</p>
-<div class="links"><a href="{root}about/index.html">About</a><a href="{root}index.html">All articles</a>{social_links()}</div>
+<div class="links"><a href="{root}about/index.html">About</a><a href="{root}index.html">All articles</a></div>
 {more}
 </footer>"""
     page(a["path"], a["title"], a["summary"], main, root=root, share=a, article=a)

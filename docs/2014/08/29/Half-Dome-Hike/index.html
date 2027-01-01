@@ -24,7 +24,7 @@
 <link rel="icon" href="../../../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../../../assets/fonts/IBMPlexSans-Regular-Latin1.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../../../../assets/fonts/IBMPlexSans-Bold-Latin1.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../../../assets/style.css?v=9570b62a">
+<link rel="stylesheet" href="../../../../assets/style.css?v=c9e620d6">
 </head>
 <body>
 <header class="top wrap"><a class="brand" href="../../../../index.html"><span lang="zh-Hans">清水木鱼</span></a><nav aria-label="Site"><a href="../../../../index.html">Articles</a><a href="../../../../about/index.html">About</a></nav></header>
@@ -62,6 +62,24 @@
 <p>回来晚上看了蒋勋讲溪山行旅图，突然觉得范宽笔下的华山其实很像half dome。站在valley下面，向上仰望half dome的时候，就是有一种庄严肃穆的感觉，可是站在half dome的巅峰环顾四周的时候，却更加感觉自然的伟大。我觉得，登上顶峰，不是你征服了它，因为不管你在山底，你在山间，还是山顶，这座山，始终这样岿然不动，我想说的，你走近了它，更了解它。</p>
 </div>
 </article>
+<div class="share links" role="group" aria-label="Share this article">
+<a href="https://x.com/intent/post?text=Half%20Dome%20Hike&amp;url=https%3A%2F%2Ftfang-du.github.io%2F2014%2F08%2F29%2FHalf-Dome-Hike%2F">Share on X</a><a href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Ftfang-du.github.io%2F2014%2F08%2F29%2FHalf-Dome-Hike%2F">Share on LinkedIn</a><button type="button" data-url="https://tfang-du.github.io/2014/08/29/Half-Dome-Hike/" hidden>Copy link</button><span class="unseen" role="status"></span>
+</div>
+<script>
+(function () {
+  var button = document.querySelector(".share button"), status = document.querySelector(".share [role=status]"), timer;
+  if (!navigator.clipboard || !navigator.clipboard.writeText) return;
+  button.hidden = false;
+  function say(words) {
+    button.textContent = status.textContent = words;
+    clearTimeout(timer);
+    timer = setTimeout(function () { button.textContent = "Copy link"; status.textContent = ""; }, 2500);
+  }
+  button.addEventListener("click", function () {
+    navigator.clipboard.writeText(button.dataset.url).then(function () { say("Copied"); }, function () { say("Not copied"); });
+  });
+})();
+</script>
 </main>
 <footer class="author wrap">
 <p class="who"><span lang="zh-Hans">清水木鱼</span></p>

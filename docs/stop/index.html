@@ -24,7 +24,7 @@
 <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../assets/fonts/IBMPlexSans-Regular-Latin1.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../assets/fonts/IBMPlexSans-Bold-Latin1.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../assets/style.css?v=9570b62a">
+<link rel="stylesheet" href="../assets/style.css?v=c9e620d6">
 </head>
 <body>
 <header class="top wrap"><a class="brand" href="../index.html"><span lang="zh-Hans">清水木鱼</span></a><nav aria-label="Site"><a href="../index.html">Articles</a><a href="../about/index.html">About</a></nav></header>
@@ -89,6 +89,24 @@
 <li>Qwen-Audio-Agent, using GPT-Live 1: <a href="https://qwenaudio.github.io/qwen-audio-agent/voice-frontends/gpt-live-1">https://qwenaudio.github.io/qwen-audio-agent/voice-frontends/gpt-live-1</a></li>
 </ul>
 </article>
+<div class="share links" role="group" aria-label="Share this article">
+<a href="https://x.com/intent/post?text=You%20said%20%E2%80%9Cstop.%E2%80%9D%20Did%20the%20AI%20stop%3F&amp;url=https%3A%2F%2Ftfang-du.github.io%2Fstop%2F">Share on X</a><a href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Ftfang-du.github.io%2Fstop%2F">Share on LinkedIn</a><button type="button" data-url="https://tfang-du.github.io/stop/" hidden>Copy link</button><span class="unseen" role="status"></span>
+</div>
+<script>
+(function () {
+  var button = document.querySelector(".share button"), status = document.querySelector(".share [role=status]"), timer;
+  if (!navigator.clipboard || !navigator.clipboard.writeText) return;
+  button.hidden = false;
+  function say(words) {
+    button.textContent = status.textContent = words;
+    clearTimeout(timer);
+    timer = setTimeout(function () { button.textContent = "Copy link"; status.textContent = ""; }, 2500);
+  }
+  button.addEventListener("click", function () {
+    navigator.clipboard.writeText(button.dataset.url).then(function () { say("Copied"); }, function () { say("Not copied"); });
+  });
+})();
+</script>
 </main>
 <footer class="author wrap">
 <p class="who"><span lang="zh-Hans">清水木鱼</span></p>
