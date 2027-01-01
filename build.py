@@ -21,6 +21,7 @@ CONTENT = ROOT / "content"
 OUT = ROOT / "docs"
 AVATAR = ROOT / "avatar"
 FONTS = ROOT / "fonts"
+GOATCOUNTER = ROOT / "goatcounter"
 WIDTHS = (800, 1280, 1600)
 RESERVED = {"about", "assets"}
 WORDS_PER_MINUTE = 225
@@ -31,11 +32,18 @@ CJK_PER_MINUTE = 400
 
 SITE = json.loads((ROOT / "site.json").read_text("utf-8"))
 SITE_URL = SITE["url"].rstrip("/") + "/" if SITE["url"] else ""
+COUNTER = SITE.get("goatcounter", "")  # the CODE in CODE.goatcounter.com; empty turns counting off
 esc = html.escape
 
 
 def fail(message):
     sys.exit("Build stopped: " + message)
+
+
+if COUNTER and not re.fullmatch(r"[a-z0-9-]+", COUNTER):
+    fail("goatcounter in site.json must be only the code, for example mycode for mycode.goatcounter.com")
+if COUNTER and not SITE_URL:
+    fail("goatcounter in site.json needs url to be set too")
 
 
 # ---------- Markdown ----------
@@ -344,7 +352,7 @@ def page(path, title, description, main, root="", here="", share=None, article=N
         for key, href, label in nav
     )
     full_title = title if SITE["name"] in title else "%s | %s" % (title, SITE["name"])
-    css = hashlib.sha256((ROOT / "style.css").read_bytes()).hexdigest()[:8]
+    css = hashlib.sha256(stylesheet()).hexdigest()[:8]
     if missing:
         canonical = '<meta name="robots" content="noindex">\n'
     target = OUT / "404.html" if missing else OUT / path / "index.html"
@@ -363,13 +371,47 @@ def page(path, title, description, main, root="", here="", share=None, article=N
 <link rel="preload" href="{root}assets/fonts/IBMPlexSans-Regular-Latin1.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="{root}assets/fonts/IBMPlexSans-Bold-Latin1.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{root}assets/style.css?v={css}">
-</head>
+{counter_scripts(root, article)}</head>
 <body>
 <header class="top wrap{" wide" if here == "home" else ""}">{brand}<nav aria-label="Site">{links}</nav></header>
 {main}
 </body>
 </html>
 """, "utf-8")
+
+
+def stylesheet():
+    return (ROOT / "style.css").read_bytes() + ((GOATCOUNTER / "like.css").read_bytes() if COUNTER else b"")
+
+
+def counter_scripts(root, article):
+    """GoatCounter's own script, served from this site, and the like button's."""
+    if not COUNTER:
+        return ""
+    version = lambda name: hashlib.sha256((GOATCOUNTER / name).read_bytes()).hexdigest()[:8]
+    scripts = '<script defer src="%sassets/count.js?v=%s" data-goatcounter="https://%s.goatcounter.com/count"></script>\n' % (
+        root, version("count.js"), COUNTER)
+    if article:
+        scripts += '<script defer src="%sassets/like.js?v=%s"></script>\n' % (root, version("like.js"))
+    return scripts
+
+
+def click_event(name, a, label):
+    """Attributes that make GoatCounter count a click as the event name/article."""
+    if not COUNTER:
+        return ""
+    return ' data-goatcounter-click="%s" data-goatcounter-title="%s"' % (esc(name + "/" + a["path"].strip("/")), esc(label + ": " + a["title"]))
+
+
+def like_button(a):
+    """Hidden until like.js runs."""
+    if not COUNTER:
+        return ""
+    path = "like/" + a["path"].strip("/")
+    return """<div class="like" data-path="%s" data-title="%s" data-counter="https://%s.goatcounter.com/counter/%s.json" hidden>
+<button type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5 C5 15.5 2.5 12 2.5 8.5 A4.75 4.75 0 0 1 12 6.5 A4.75 4.75 0 0 1 21.5 8.5 C21.5 12 19 15.5 12 20.5 Z"/></svg><span class="like-label">Like</span> <span class="like-number"></span></button><span class="unseen" role="status"></span>
+</div>
+""" % (esc(path), esc("Like: " + a["title"]), COUNTER, quote(path, safe=""))
 
 
 def social_links():
@@ -467,9 +509,11 @@ def share_row(a):
     x = "https://x.com/intent/post?text=%s&url=%s" % (quote(a["title"], safe=""), quote(url, safe=""))
     linkedin = "https://www.linkedin.com/sharing/share-offsite/?url=%s" % quote(url, safe="")
     return """<div class="share links" role="group" aria-label="Share this article">
-<a href="%s">Share on X</a><a href="%s">Share on LinkedIn</a><button type="button" data-url="%s" hidden>Copy link</button><span class="unseen" role="status"></span>
+<a href="%s"%s>Share on X</a><a href="%s"%s>Share on LinkedIn</a><button type="button" data-url="%s"%s hidden>Copy link</button><span class="unseen" role="status"></span>
 </div>
-%s""" % (esc(x), esc(linkedin), esc(url), COPY_SCRIPT)
+%s""" % (
+        esc(x), click_event("share-x", a, "Share on X"), esc(linkedin), click_event("share-linkedin", a, "Share on LinkedIn"),
+        esc(url), click_event("copy-link", a, "Copy link"), COPY_SCRIPT)
 
 
 def build_article(a, articles):
@@ -507,7 +551,7 @@ def build_article(a, articles):
 <p class="byline"><a href="{root}about/index.html" rel="author">{name_span()}</a><br><span>{date_html(a["date"])}</span><span>{a["minutes"]} min read</span></p>
 {body}
 </article>
-{share_row(a)}
+{like_button(a)}{share_row(a)}
 </main>
 <footer class="author wrap">
 <p class="who">{name_span()}</p>
@@ -554,6 +598,8 @@ def remove_stale(articles):
     for name in ("still.webp", "avatar.avif", "full.webp"):
         current.add(OUT / "assets" / name)
     current.update(OUT / "assets/fonts" / f.name for f in FONTS.iterdir())
+    if COUNTER:
+        current.update({OUT / "assets/count.js", OUT / "assets/like.js"})
     for a in articles:
         current.add(OUT / a["path"] / "index.html")
         if a["share"]:
@@ -578,7 +624,10 @@ def main():
         fail("no articles in content/")
     (OUT / ".nojekyll").touch()
     (OUT / "assets" / "icon.svg").write_text(ICON, "utf-8")
-    shutil.copyfile(ROOT / "style.css", OUT / "assets" / "style.css")
+    (OUT / "assets" / "style.css").write_bytes(stylesheet())
+    if COUNTER:
+        for name in ("count.js", "like.js"):
+            shutil.copyfile(GOATCOUNTER / name, OUT / "assets" / name)
     shutil.copyfile(ROOT / "sw.js", OUT / "sw.js")
     (OUT / "assets/fonts").mkdir(exist_ok=True)
     for font in FONTS.iterdir():

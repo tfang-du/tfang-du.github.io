@@ -1,0 +1,12 @@
+
+.like { margin-top: 2.25rem; }
+.like[hidden] { display: none; }
+.like + .share { margin-top: .75rem; }
+.like button { display: inline-flex; align-items: center; gap: .5rem; padding: .5rem 1rem; border: 1px solid var(--soft); border-radius: 2rem; background: none; color: var(--ink); font: 500 1rem/1.5 var(--sans); cursor: pointer; }
+.like button:hover { border-color: var(--ink); }
+.like button:focus-visible { border-radius: 2rem; }
+.like svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: var(--orange); stroke-width: 2; stroke-linejoin: round; }
+.like .on { cursor: default; }
+.like .on svg { fill: var(--orange); }
+.like-number { font-variant-numeric: tabular-nums; }
+.like-number:empty { display: none; }

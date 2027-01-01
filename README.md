@@ -24,6 +24,7 @@ In `site.json`:
 
 - `url`: the public address of the site. While it is empty, share images, page URLs and canonical links are left out.
 - `links`: profile addresses, shown on the About page. Empty ones are not shown.
+- `goatcounter`: the code of a GoatCounter site, for example `mycode` for `mycode.goatcounter.com`. While it is empty, nothing is counted and there is no like button.
 
 Each article ends with links to share it on X and LinkedIn and a button that copies its address. They need `url`.
 
@@ -34,5 +35,7 @@ Two older posts keep their original addresses with `path` in their `meta.json`. 
 The font is IBM Plex Sans, in `fonts/`: unmodified Latin files from IBM's `@ibm/plex-sans` 2.0.0 package, with its licence. Chinese text uses the reader's own system font.
 
 The About text is in `content/about.md`. The avatar files are in `avatar/`: `avatar.avif` moves on the home page, `still.webp` is its first frame, and `full.webp` is the picture on the About page. All three have transparent backgrounds. Their description for screen readers is `avatar` in `site.json`.
+
+With a GoatCounter code set, every page counts views, and articles count likes and clicks on the share links as the events `like/…`, `share-x/…`, `share-linkedin/…` and `copy-link/…`. Turn on "Allow adding visitor counts on your website" in the GoatCounter settings, or the like button shows no number. That setting lets anyone read the count of any page or event. To leave out your own visits, open any page once with `#toggle-goatcounter` at the end of its address. `goatcounter/count.js` is GoatCounter's own script (ISC licence), unmodified, from https://gc.zgo.at/count.js.
 
 `sw.js` removes the service worker and saved pages left in visitors' browsers by an earlier site at the same address. Leave it in place.
