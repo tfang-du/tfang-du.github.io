@@ -1,0 +1,12 @@
+{
+  "date": "2027-01-01",
+  "summary": "How Muse Charm brought two forgotten devices back to life in my kitchen.",
+  "untouched": true,
+  "focus": "50% 36%",
+  "alt": {
+    "kitchen-tv-monopoly.jpg": "Kitchen TV – Monopoly",
+    "today.png": "The kitchen TV’s Today screen. On the left, a round clock showing about 8:16 and the date, 2027-1-1 Fri. On the right, a list with empty checkboxes: 7:00 Arsenal vs Ipswich, 9:30 Rancho hiking, 18:30 Monopoly.",
+    "kitchen-tv-lunch.jpg": "Kitchen TV – lunch menu",
+    "diagram.png": "Diagram titled “How a sentence becomes a picture on the kitchen TV,” with six boxes joined by arrows. Muse Charm: “Jasper won!”, voice only. Muse (VM): draws the panel, bakes in the words. Home Link: the bridge into my LAN. ADB: pushes files to the box. Mi Box 4S: 13 KB WebView app, Android 6. Old Toshiba: HDMI, kitchen wall."
+  }
+}

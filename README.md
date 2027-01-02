@@ -18,6 +18,8 @@ Needs Python 3.9 or later and nothing else. New or changed images are resized wi
 6. To show a figure as real text instead of a picture, add `figures.py` with a `FIGURES` entry for its number, as in `content/stop/figures.py`. It then needs no PNG, but still needs alt text.
 7. Run the build command.
 
+Photos can also go in with Markdown: `![note](images/photo.jpg)`, with alt text in `meta.json` under the file name. An italic line of its own under a picture is its caption, and one right under the title is the standfirst. Two more settings in `meta.json`, both optional: `untouched` publishes the image files exactly as they are, without smaller copies, and `focus` says which part of a tall cover photo to keep in view on the home page. Copy `content/kitchen-channel/` to start.
+
 ## Settings
 
 In `site.json`:

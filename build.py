@@ -27,6 +27,7 @@ RESERVED = {"about", "assets"}
 WORDS_PER_MINUTE = 225
 IMAGE = re.compile(r"^\[Image (\d+): .*\]$")
 PHOTO = re.compile(r"^!\[([^\]]*)\]\(images/([^)\s]+)\)$")
+ITALIC_LINE = re.compile(r"^\*([^*]+)\*$")
 CJK = re.compile(r"[\u3400-\u9fff]")
 CJK_PER_MINUTE = 400
 
@@ -134,8 +135,13 @@ def markdown(source, figure=None):
             out.append(figure(IMAGE.match(line)[1]))
             i += 1
         elif PHOTO.match(line):
-            out.append(figure(PHOTO.match(line)[2], PHOTO.match(line)[1]))
+            name, caption = PHOTO.match(line)[2], PHOTO.match(line)[1]
             i += 1
+            # An italic line of its own under a picture is the caption.
+            after = next((n for n in range(i, len(lines)) if lines[n].strip()), None)
+            if after is not None and ITALIC_LINE.match(lines[after].strip()):
+                caption, i = ITALIC_LINE.match(lines[after].strip())[1], after + 1
+            out.append(figure(name, caption))
         elif line.startswith("|") and i + 1 < len(lines) and re.fullmatch(r"[|:\- ]+", lines[i + 1]):
             end = next((n for n in range(i, len(lines)) if not lines[n].startswith("|")), len(lines))
             out.append(table(lines[i:end]))
@@ -196,8 +202,8 @@ def image_size(data, name):
     fail("%s is not a PNG or JPEG" % name)
 
 
-def prepare_image(source, folder, alt):
-    """Write AVIF sizes plus the original file. The hash in the name means an
+def prepare_image(source, folder, alt, untouched=False):
+    """Write AVIF sizes plus the original file, or with untouched only the original. The hash in the name means an
     unchanged image is never converted twice and a changed one is never stale."""
     data = source.read_bytes()
     width, height = image_size(data, source.name)
@@ -207,6 +213,8 @@ def prepare_image(source, folder, alt):
     if not full.exists():
         full.write_bytes(data)
     sizes = []
+    if untouched:
+        return {"full": full.name, "sizes": sizes, "width": width, "height": height, "alt": alt, "source": source, "stem": stem}
     quality = "70" if source.suffix == ".png" else "45"  # drawings show artefacts sooner than photos
     for w in WIDTHS:
         if w <= width:
@@ -221,11 +229,13 @@ def prepare_image(source, folder, alt):
 def picture(image, base, sizes, eager=False):
     srcset = ", ".join("%s%s %dw" % (base, name, w) for name, w in image["sizes"])
     load = 'fetchpriority="high"' if eager else 'loading="lazy" decoding="async"'
-    return (
-        '<picture><source type="image/avif" srcset="%s" sizes="%s">'
-        '<img src="%s%s" width="%d" height="%d" alt="%s" %s></picture>'
-        % (esc(srcset), sizes, base, esc(image["full"]), image["width"], image["height"], esc(image["alt"]), load)
-    )
+    if image.get("focus"):
+        load += ' style="object-position: %s"' % esc(image["focus"])
+    img = '<img src="%s%s" width="%d" height="%d" alt="%s" %s>' % (
+        base, esc(image["full"]), image["width"], image["height"], esc(image["alt"]), load)
+    if not image["sizes"]:
+        return img
+    return '<picture><source type="image/avif" srcset="%s" sizes="%s">%s</picture>' % (esc(srcset), sizes, img)
 
 
 # ---------- Articles ----------
@@ -260,7 +270,7 @@ def load_article(folder):
             fail("content/%s/images/%s is missing" % (slug, source.name))
         if not alt:
             fail("content/%s/meta.json has no alt text for image %s" % (slug, key))
-        return prepare_image(source, OUT / path / "images", alt)
+        return prepare_image(source, OUT / path / "images", alt, meta.get("untouched", False))
 
     # Images drawn as real text in the page instead of a picture file.
     drawn = runpy.run_path(str(folder / "figures.py"))["FIGURES"] if (folder / "figures.py").exists() else {}
@@ -294,10 +304,18 @@ def load_article(folder):
         fail("content/%s needs at least one image; the first is the cover" % slug)
 
     share = None
-    if share_source:
+    if share_source and meta.get("untouched"):
+        share = next(iter(images.values()))["full"]
+    elif share_source:
         digest = hashlib.sha256(share_source.read_bytes()).hexdigest()[:8]
         share = "%s.%s-share.jpg" % (share_source.stem, digest)
         sips(share_source, OUT / path / "images" / share, "--resampleWidth", "1200", "-s", "format", "jpeg", "-s", "formatOptions", "88")
+
+    # An italic line right under the title is the standfirst.
+    body = body.lstrip("\n")
+    opening = ITALIC_LINE.match(body.split("\n", 1)[0].strip())
+    if opening:
+        body = body.split("\n", 1)[1]
 
     # An earlier post may have no summary; its first paragraph describes it to search engines.
     summary = curly(meta["summary"]) if meta.get("summary") else re.sub(r"[*`]", "", next(l for l in prose if l.strip()))
@@ -305,8 +323,9 @@ def load_article(folder):
     minutes = len(CJK.sub(" ", prose).split()) / WORDS_PER_MINUTE + len(CJK.findall(prose)) / CJK_PER_MINUTE
     return {
         "slug": slug, "path": path, "root": "../" * path.count("/"), "lang": lang, "earlier": earlier,
-        "title": title[2:].strip(), "body": body.lstrip("\n"), "date": date, "summary": summary,
+        "title": title[2:].strip(), "body": body.lstrip("\n"), "standfirst": opening and opening[1], "date": date, "summary": summary,
         "images": images, "drawn": drawn, "alt": meta.get("alt", {}), "cover": next(iter(images.values()), None), "share": share and path + "images/" + share,
+        "focus": meta.get("focus"),
         "minutes": max(1, round(minutes)),
     }
 
@@ -439,9 +458,12 @@ def moving_avatar():
 def build_home(articles, earlier):
     items = []
     for n, a in enumerate(articles):
-        cover = picture(a["cover"], a["path"] + "images/", "(min-width: 72rem) 840px, (min-width: 60rem) 70vw, 100vw", eager=n == 0)
+        # A photo cover is shown in the same wide shape as the drawn ones, cropped
+        # by the browser around "focus"; the file itself is not changed.
+        photo = bool(a["focus"])
+        cover = picture({**a["cover"], "focus": a["focus"]}, a["path"] + "images/", "(min-width: 72rem) 840px, (min-width: 60rem) 70vw, 100vw", eager=n == 0)
         items.append(f"""<li>
-<div class="figure"><a href="{a["path"]}index.html" tabindex="-1" aria-hidden="true">{cover}</a></div>
+<div class="{"cover" if photo else "figure"}"><a href="{a["path"]}index.html" tabindex="-1" aria-hidden="true">{cover}</a></div>
 <h2><a href="{a["path"]}index.html">{inline(a["title"])}</a></h2>
 <p>{inline(a["summary"])}</p>
 <p class="meta">{date_html(a["date"])}</p>
@@ -542,10 +564,11 @@ def build_article(a, articles):
             for o in others
         )
         more = '<section class="more"><h2>More articles</h2><ul class="list">%s</ul></section>' % rows
+    standfirst = '<p class="standfirst">%s</p>\n' % inline(a["standfirst"]) if a["standfirst"] else ""
     main = f"""<main class="wrap">
 <article class="article">
 <h1>{inline(a["title"])}</h1>
-<p class="byline"><a href="{root}about/index.html" rel="author">{name_span()}</a><br><span>{date_html(a["date"])}</span><span>{a["minutes"]} min read</span></p>
+{standfirst}<p class="byline"><a href="{root}about/index.html" rel="author">{name_span()}</a><br><span>{date_html(a["date"])}</span><span>{a["minutes"]} min read</span></p>
 {body}
 </article>
 {actions(a)}</main>
